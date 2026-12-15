@@ -132,3 +132,6 @@ b { color: var(--ink); font-weight: 800; }
 button.bouton { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
 button.bouton:disabled { opacity: 0.6; cursor: default; }
 #message { font-weight: 700; color: var(--ink); min-height: 1.5em; }
+/* Caché par la page (attribut hidden), même sur un bouton (.bouton est en inline-flex). */
+[hidden] { display: none !important; }
+.code-ami { font-family: 'Bricolage', sans-serif; font-size: 26px; letter-spacing: 0.12em; white-space: nowrap; }
