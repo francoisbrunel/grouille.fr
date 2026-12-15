@@ -129,3 +129,6 @@ b { color: var(--ink); font-weight: 800; }
   .texte { padding: 28px 22px; border-radius: 22px; }
   .store { flex: 1 1 160px; min-width: 0; }
 }
+button.bouton { border: 0; font: inherit; font-weight: 800; cursor: pointer; }
+button.bouton:disabled { opacity: 0.6; cursor: default; }
+#message { font-weight: 700; color: var(--ink); min-height: 1.5em; }
