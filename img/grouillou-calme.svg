@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 250" role="img" aria-label="Grouillou, la mascotte de Grouille">
+<defs><radialGradient id="g" cx="0.36" cy="0.3" r="0.78"><stop offset="0" stop-color="#9CC8FF"/><stop offset="0.45" stop-color="#3D87FF"/><stop offset="1" stop-color="#0D47B8"/></radialGradient></defs>
+<ellipse cx="110" cy="222" rx="62" ry="8" fill="#0B1F3A" opacity="0.14"/>
+<path d="M36 140 Q20 160 32 180" stroke="#1E64DA" stroke-width="15" fill="none" stroke-linecap="round"/>
+<path d="M184 140 Q200 160 188 180" stroke="#1E64DA" stroke-width="15" fill="none" stroke-linecap="round"/>
+<path d="M62 218 Q60 194 86 194 Q104 194 104 210 Q104 220 92 220 L68 220 Q62 220 62 218 Z" fill="#FFF" stroke="#C9D8EA" stroke-width="2"/>
+<path d="M66 212 L100 212" stroke="#FFD23F" stroke-width="4" stroke-linecap="round"/>
+<path d="M158 218 Q160 194 134 194 Q116 194 116 210 Q116 220 128 220 L152 220 Q158 220 158 218 Z" fill="#FFF" stroke="#C9D8EA" stroke-width="2"/>
+<path d="M120 212 L154 212" stroke="#FFD23F" stroke-width="4" stroke-linecap="round"/>
+<circle cx="110" cy="120" r="80" fill="url(#g)"/>
+<ellipse cx="72" cy="78" rx="16" ry="26" fill="#FFF" opacity="0.32" transform="rotate(38 72 78)"/>
+<ellipse cx="84" cy="112" rx="20" ry="24" fill="#FFF"/><ellipse cx="136" cy="112" rx="20" ry="24" fill="#FFF"/><circle cx="88" cy="116" r="11" fill="#0B1F3A"/><circle cx="92" cy="111" r="4" fill="#FFF"/><circle cx="140" cy="116" r="11" fill="#0B1F3A"/><circle cx="144" cy="111" r="4" fill="#FFF"/>
+<ellipse cx="62" cy="146" rx="14" ry="8.5" fill="#FF8FB8" opacity="0.85"/>
+<ellipse cx="158" cy="146" rx="14" ry="8.5" fill="#FF8FB8" opacity="0.85"/>
+<path d="M90 146 L130 146 Q128 170 110 172 Q92 170 90 146 Z" fill="#0B1F3A"/><ellipse cx="110" cy="164" rx="9" ry="5" fill="#FF7A9A"/>
+<g transform="rotate(-9 110 52)">
+<path d="M64 50 Q60 30 72 26 Q78 18 88 22 Q96 12 108 18 Q118 10 128 18 Q140 14 146 24 Q158 24 156 44 Z" fill="#3FB560"/>
+<path d="M70 44 Q68 30 80 30 Q86 24 94 30 Q102 22 112 28 Q122 22 130 30 Q142 28 148 44 Z" fill="#8A4A23"/>
+<circle cx="86" cy="30" r="8.5" fill="#E5484D"/><circle cx="134" cy="28" r="8.5" fill="#E5484D"/>
+<path d="M104 22 Q110 14 118 22" stroke="#B07CE0" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M56 44 Q110 58 164 44 Q166 74 110 74 Q54 74 56 44 Z" fill="#F4CC8C" stroke="#D9A25B" stroke-width="3" stroke-linejoin="round"/>
+<path d="M58 46 Q110 60 162 46" stroke="#FFE7BE" stroke-width="4" fill="none" stroke-linecap="round"/>
+</g></svg>
