@@ -109,7 +109,7 @@
       .then(function (d) {
         if (d.r === 'ok') { b.hidden = true; dire('C’est fait : votre accord est retiré. La position de votre enfant n’est plus partagée, ses sorties et ses avis publics sont bloqués.'); }
         else if (d.r === 'ok_15') { b.hidden = true; dire('C’est fait : votre accord est retiré. Votre enfant a déclaré depuis avoir 15 ans ou plus : à cet âge, l’accord d’un parent n’est plus demandé. Pour faire effacer son compte, écrivez à contact@grouille.fr.'); }
-        else if (d.r === 'inconnu') { b.hidden = true; dire('Ce lien ne marche plus : l’accord est sans doute déjà retiré. Pour toute question, écrivez à contact@grouille.fr.'); }
+        else if (d.r === 'inconnu') { b.hidden = true; dire('Ce lien ne marche plus. Pour vérifier que l’accord est bien retiré, écrivez à contact@grouille.fr.'); }
         else { b.disabled = false; dire('Le serveur n’a pas répondu. Réessayez dans un instant, ou écrivez à contact@grouille.fr.'); }
       })
       .catch(function () { b.disabled = false; dire('Pas de réponse du serveur. Vérifiez votre connexion et réessayez, ou écrivez à contact@grouille.fr.'); });
