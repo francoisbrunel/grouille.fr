@@ -575,7 +575,8 @@
       });
   }
 
-  // Réglages de l'appli (partie 32.4) : couper Pronote ou École Directe, message à tous.
+  // Réglages de l'appli (partie 32.4) : couper Pronote ou École Directe, message à tous ; heures des sorties dans un
+  // lieu public (partie 67 : le serveur refuse une sortie hors de ces heures).
   function vueAppli(p) {
     return api('/rest/v1/app_config?select=*&id=eq.1').then(function (r) {
       var c = r[0] || {};
@@ -584,20 +585,36 @@
       var ev_ = el('input', { type: 'text', id: 'a-ev', value: c.ed_version || '', placeholder: 'ex. 4.75.0', pattern: '[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}' });
       var ms = el('textarea', { id: 'a-ms', rows: '3', maxlength: '300', value: c.message || '' });
       var al = el('input', { type: 'checkbox', id: 'a-al', checked: c.message_alerte });
+      var lieux = c.lieux_heure_debut !== undefined; // colonnes pas encore dans la base : champs cachés
+      var ld = el('input', { type: 'number', id: 'a-ld', min: '0', max: '23', step: '1', value: lieux ? String(c.lieux_heure_debut) : '9' });
+      var lf = el('input', { type: 'number', id: 'a-lf', min: '1', max: '24', step: '1', value: lieux ? String(c.lieux_heure_fin) : '20' });
       var f = el('form', { class: 'admin-form' }, [
         el('label', { class: 'case' }, [pr, ' Pronote ouvert dans l’appli']),
         el('label', { class: 'case' }, [ed, ' École Directe ouvert dans l’appli']),
         el('label', { for: 'a-ev', text: 'Version demandée par École Directe (vide : celle de l’appli)' }), ev_,
         el('label', { for: 'a-ms', text: 'Message à tous les élèves (vide : aucun ; 300 signes au plus)' }), ms,
         el('label', { class: 'case' }, [al, ' Message important (en couleur)']),
+      ].concat(lieux ? [
+        el('label', { for: 'a-ld', text: 'Sorties dans un lieu public (cinéma, parc, piscine…) : pas avant (heure, 0 à 23)' }), ld,
+        el('label', { for: 'a-lf', text: 'Sorties dans un lieu public : pas à partir de (heure, 1 à 24, après le début)' }), lf,
+      ] : []).concat([
         el('button', { type: 'submit', class: 'bouton petit', text: 'Enregistrer' }),
         el('p', { class: 'petit', text: 'Dernier changement : ' + date(c.updated_at) + '. L’appli relit ces réglages à chaque ouverture.' }),
-      ]);
+      ]));
       f.addEventListener('submit', function (e) {
         e.preventDefault();
-        api('/rest/v1/app_config?id=eq.1', { methode: 'PATCH', prefer: 'return=representation', corps: {
-          pronote: pr.checked, ecole_directe: ed.checked, ed_version: ev_.value.trim() || null,
-          message: ms.value.trim() || null, message_alerte: al.checked } })
+        var corps = { pronote: pr.checked, ecole_directe: ed.checked, ed_version: ev_.value.trim() || null,
+          message: ms.value.trim() || null, message_alerte: al.checked };
+        if (lieux) {
+          var d = Number(ld.value), fi = Number(lf.value);
+          if (!Number.isInteger(d) || !Number.isInteger(fi) || d < 0 || d > 23 || fi < 1 || fi > 24 || d >= fi) {
+            dire('Heures des lieux publics : un début entre 0 et 23, une fin entre 1 et 24, après le début.', true);
+            return;
+          }
+          corps.lieux_heure_debut = d;
+          corps.lieux_heure_fin = fi;
+        }
+        api('/rest/v1/app_config?id=eq.1', { methode: 'PATCH', prefer: 'return=representation', corps: corps })
           .then(function (l) { if (!l || !l.length) throw new Error('refusé'); dire('Réglages enregistrés.'); })
           .catch(echec);
       });
