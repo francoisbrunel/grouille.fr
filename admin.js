@@ -430,6 +430,11 @@
     ['escapade_min_s', 'Escapade : au plus tôt (secondes)', 1], ['escapade_max_s', 'Escapade : au plus tard (secondes)', 1],
     ['part_rare', 'Part des phrases rares (0 à 1)', 0.01], ['prenom_part', 'Part des phrases avec le prénom (0 à 1)', 0.01],
     ['meteo_froid', 'Il parle du froid en dessous de (°C)', 1], ['meteo_chaud', 'Il parle du chaud au-dessus de (°C)', 1],
+    // Miso, l'acolyte (lot 33) : ses visites.
+    ['miso_actif', 'Miso passe de temps en temps', 'case'], ['miso_chance_jour', 'Miso : chance de passer un jour donné (0 à 1)', 0.01],
+    ['miso_max_semaine', 'Miso : visites au plus sur 7 jours (0 à 7)', 1], ['miso_garanti_jours', 'Miso : passe à coup sûr après tant de jours sans visite (0 : jamais)', 1],
+    ['miso_duree_min_s', 'Miso : reste au moins (secondes)', 1], ['miso_duree_max_s', 'Miso : reste au plus (secondes)', 1],
+    ['miso_heure_debut', 'Miso : pas avant (heure, 0 à 23)', 1], ['miso_heure_fin', 'Miso : pas à partir de (heure, 1 à 24)', 1],
   ];
   function libelle(c) {
     for (var i = 0; i < contextes.length; i++) if (contextes[i].cle === c) return contextes[i].libelle;
@@ -445,7 +450,12 @@
         var champs = {};
         var fr = el('form', { class: 'admin-form grille2' });
         REGLAGES.forEach(function (x) {
-          champs[x[0]] = el('input', { type: 'number', step: String(x[2]), id: 'a-' + x[0], value: reg[x[0]] !== undefined ? String(reg[x[0]]) : '' });
+          if (x[2] === 'case') {
+            champs[x[0]] = el('input', { type: 'checkbox', id: 'a-' + x[0] });
+            champs[x[0]].checked = reg[x[0]] !== false;
+          } else {
+            champs[x[0]] = el('input', { type: 'number', step: String(x[2]), id: 'a-' + x[0], value: reg[x[0]] !== undefined ? String(reg[x[0]]) : '' });
+          }
           fr.appendChild(el('label', { for: 'a-' + x[0], text: x[1] }));
           fr.appendChild(champs[x[0]]);
         });
@@ -453,7 +463,10 @@
         fr.addEventListener('submit', function (ev) {
           ev.preventDefault();
           var c = {};
-          REGLAGES.forEach(function (x) { c[x[0]] = Number(champs[x[0]].value); });
+          REGLAGES.forEach(function (x) {
+            if (reg[x[0]] === undefined) return; // colonne pas encore dans la base
+            c[x[0]] = x[2] === 'case' ? champs[x[0]].checked : Number(champs[x[0]].value);
+          });
           api('/rest/v1/grouillou_reglages?id=eq.1', { methode: 'PATCH', corps: c, prefer: 'return=representation' })
             .then(function (l) { if (!l || !l.length) throw new Error('refusé'); dire('Réglages enregistrés. Les téléphones les prennent dans l’heure.'); })
             .catch(echec);
