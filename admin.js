@@ -223,8 +223,8 @@
 
   // ---------- L'écran d'admin ----------
   var ONGLETS = [
-    ['signalements', 'Signalements'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
-    ['grouillou', 'Grouillou'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
+    ['signalements', 'Signalements'], ['retours', 'Retours'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
+    ['grouillou', 'Grouillou et Miso'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
   ];
   var panneau, nav;
   function ecranAdmin() {
@@ -344,6 +344,51 @@
           return rpc('admin_eleve', { e: e.id, decision: 'suspendre' }).then(apres);
         }, 'rouge'),
     ]);
+  }
+
+  // Retours : les bugs, idées et autres messages envoyés depuis l'appli (Réglages, Aide ; partie 65), 100 par page.
+  // Jamais qui les a envoyés. Vu / Traité : au journal.
+  var TYPES_RETOUR = { bug: 'Bug', idee: 'Idée', autre: 'Autre' };
+  var STATUTS_RETOUR = { nouveau: 'Nouveau', vu: 'Vu', traite: 'Traité' };
+  var filtreRetours = 'nouveau';
+  function vueRetours(p) {
+    var choix = el('select', { id: 'a-fr' }, [['', 'Tous'], ['nouveau', 'Nouveaux'], ['vu', 'Vus'], ['traite', 'Traités']].map(function (o) {
+      return el('option', { value: o[0], text: o[1] });
+    }));
+    choix.value = filtreRetours;
+    choix.addEventListener('change', function () { filtreRetours = choix.value; ouvrir('retours'); });
+    p.appendChild(el('div', { class: 'admin-form ligne' }, [el('label', { for: 'a-fr', text: 'Statut' }), choix]));
+    p.appendChild(el('p', { class: 'petit', text: 'Envoyés depuis l’appli (Réglages, Aide). On ne voit jamais qui les a envoyés. Effacés un an après leur envoi.' }));
+    var t = el('table', { class: 'admin-table retours' }, [el('tr', {}, ['Date', 'Type', 'Texte', 'Version', 'Appareil', 'Système', 'Écran', 'Statut', ''].map(function (h) { return el('th', { text: h }); }))]);
+    var plus = el('p');
+    p.appendChild(t);
+    p.appendChild(plus);
+    function ligne(x) {
+      var st = el('td');
+      function montrer() { vider(st).appendChild(etiquette(STATUTS_RETOUR[x.statut] || x.statut, x.statut === 'nouveau' ? 'rouge' : null)); }
+      function changer(s) {
+        return rpc('admin_retour_statut', { r: x.id, choix: s }).then(function () { x.statut = s; montrer(); dire('Marqué « ' + STATUTS_RETOUR[s] + ' ».'); });
+      }
+      montrer();
+      return el('tr', {}, [el('td', { text: date(x.created_at) }), el('td', { text: TYPES_RETOUR[x.type] || x.type }),
+        el('td', { class: 'texte', text: x.texte }), el('td', { text: x.version || '' }), el('td', { text: x.appareil || '' }),
+        el('td', { text: x.systeme || '' }), el('td', {}, [x.ecran ? el('code', { text: x.ecran }) : '']), st,
+        el('td', {}, [el('div', { class: 'admin-actions' }, [
+          bouton('Vu', function () { return changer('vu'); }), bouton('Traité', function () { return changer('traite'); }),
+        ])])]);
+    }
+    function page(avant) {
+      var args = {};
+      if (filtreRetours) args.filtre = filtreRetours;
+      if (avant) args.avant = avant;
+      return rpc('admin_retours', args).then(function (l) {
+        l.forEach(function (x) { t.appendChild(ligne(x)); });
+        vider(plus);
+        if (l.length === 100) plus.appendChild(bouton('Plus', function () { return page(l[l.length - 1].id); }));
+        else if (t.children.length === 1) plus.textContent = filtreRetours === 'nouveau' ? 'Rien de nouveau.' : 'Aucun.';
+      });
+    }
+    return page(null);
   }
 
   // Photos : les dernières postées, 48 par page.
@@ -567,6 +612,7 @@
     eleve_supprimer: 'Compte supprimé',
     recherche: 'Recherche d’élève', grouillou_phrases_insert: 'Phrase ajoutée', grouillou_phrases_update: 'Phrase changée',
     grouillou_phrases_delete: 'Phrase effacée', grouillou_reglages_update: 'Réglages de Grouillou', app_config_update: 'Réglages de l’appli',
+    retour_nouveau: 'Retour remis à « nouveau »', retour_vu: 'Retour vu', retour_traite: 'Retour traité',
   };
   function vueJournal(p) {
     var t = el('table', { class: 'admin-table' }, [el('tr', {}, ['Quand', 'Qui', 'Quoi', 'Sur', 'Détails'].map(function (h) { return el('th', { text: h }); }))]);
@@ -586,7 +632,7 @@
     return page(null);
   }
 
-  var VUES = { signalements: vueSignalements, photos: vuePhotos, chiffres: vueChiffres, eleves: vueEleves, grouillou: vueGrouillou, appli: vueAppli, journal: vueJournal };
+  var VUES = { signalements: vueSignalements, retours: vueRetours, photos: vuePhotos, chiffres: vueChiffres, eleves: vueEleves, grouillou: vueGrouillou, appli: vueAppli, journal: vueJournal };
 
   // ---------- Au chargement ----------
   if (!URL_ || !CLE) { racine.textContent = 'Page mal fabriquée (adresse du serveur manquante).'; return; }

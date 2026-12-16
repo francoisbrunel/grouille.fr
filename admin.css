@@ -50,6 +50,8 @@
 .admin-table.phrases td:nth-child(5), .admin-table.phrases td:nth-child(6) { width: 150px; }
 .admin-table.phrases td:last-child { white-space: nowrap; }
 .admin-table tr.eteinte td { opacity: 0.6; }
+.admin-table.retours td.texte { white-space: pre-wrap; word-break: break-word; min-width: 260px; width: 40%; }
+.admin-table.retours td:last-child { white-space: nowrap; }
 @media (max-width: 720px) {
   .admin { padding: 22px 16px; border-radius: 20px; }
   .admin-form.ligne, .admin-form.grille2 { grid-template-columns: 1fr; }
