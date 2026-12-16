@@ -223,7 +223,7 @@
 
   // ---------- L'écran d'admin ----------
   var ONGLETS = [
-    ['signalements', 'Signalements'], ['retours', 'Bugs et idées'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
+    ['signalements', 'Signalements'], ['retours', 'Messages'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
     ['grouillou', 'Grouillou et Miso'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
   ];
   var panneau, nav, nbRetours;
@@ -360,23 +360,41 @@
     ]);
   }
 
-  // Retours : les bugs, idées et autres messages envoyés depuis l'appli (Réglages, Aide ; partie 65), 100 par page.
-  // Jamais qui les a envoyés. Vu / Traité : au journal.
-  var TYPES_RETOUR = { bug: 'Bug', idee: 'Idée', autre: 'Autre' };
+  // Messages : les messages « Écrire à l'équipe » envoyés depuis l'appli (Réglages, Aide ; parties 65 et 70), 100 par
+  // page. Jamais le nom ni l'identifiant de l'élève ; l'adresse e-mail de son compte et un lien « Répondre » SEULEMENT
+  // s'il a coché « Je veux une réponse » (partie 70.3). Case « Réponse demandée » : ne garder que ceux-là, avec leur
+  // nombre (parmi les messages chargés). Vu / Traité : au journal.
+  var TYPES_RETOUR = { bug: 'Bug', idee: 'Idée', question: 'Question', autre: 'Autre' };
+  function reponseRetour(x) {
+    if (!x.veut_reponse || !x.email) return '';
+    return el('div', {}, [el('span', { text: x.email }), ' ',
+      el('a', { href: 'mailto:' + x.email + '?subject=' + encodeURIComponent('Ton message à Grouille'), text: 'Répondre' })]);
+  }
   var STATUTS_RETOUR = { nouveau: 'Nouveau', vu: 'Vu', traite: 'Traité' };
-  var filtreRetours = 'nouveau';
+  var filtreRetours = 'nouveau', seulReponse = false;
   function vueRetours(p) {
     var choix = el('select', { id: 'a-fr' }, [['', 'Tous'], ['nouveau', 'Nouveaux'], ['vu', 'Vus'], ['traite', 'Traités']].map(function (o) {
       return el('option', { value: o[0], text: o[1] });
     }));
     choix.value = filtreRetours;
     choix.addEventListener('change', function () { filtreRetours = choix.value; ouvrir('retours'); });
-    p.appendChild(el('div', { class: 'admin-form ligne' }, [el('label', { for: 'a-fr', text: 'Statut' }), choix]));
-    p.appendChild(el('p', { class: 'petit', text: 'Envoyés depuis l’appli (Réglages, Aide). On ne voit jamais qui les a envoyés. Effacés un an après leur envoi.' }));
-    var t = el('table', { class: 'admin-table retours' }, [el('tr', {}, ['Date', 'Type', 'Texte', 'Version', 'Appareil', 'Système', 'Écran', 'Statut', ''].map(function (h) { return el('th', { text: h }); }))]);
+    var rep = el('input', { type: 'checkbox', id: 'a-rep', checked: seulReponse });
+    var nbRep = el('span', { class: 'petit', role: 'status' });
+    p.appendChild(el('div', { class: 'admin-form ligne' }, [el('label', { for: 'a-fr', text: 'Statut' }), choix,
+      rep, el('label', { for: 'a-rep', text: 'Réponse demandée' }), nbRep]));
+    p.appendChild(el('p', { class: 'petit', text: 'Envoyés depuis l’appli (Réglages, Aide, « Écrire à l’équipe »). On voit le message, son type et l’appareil (version, modèle, système, écran), jamais le nom de l’élève. L’adresse e-mail de son compte s’affiche seulement s’il a demandé une réponse, avec « Répondre ». Effacés un an après leur envoi ; les e-mails de réponse aussi, dans la boîte contact@ (à la main, chaque mois).' }));
+    var t = el('table', { class: 'admin-table retours' }, [el('tr', {}, ['Date', 'Type', 'Texte', 'Réponse demandée', 'Version', 'Appareil', 'Système', 'Écran', 'Statut', ''].map(function (h) { return el('th', { text: h }); }))]);
     var plus = el('p');
     p.appendChild(t);
     p.appendChild(plus);
+    var lignes = [];
+    // Le nombre de messages chargés qui demandent une réponse, et la case qui ne garde qu'eux (textContent seulement).
+    function filtrer() {
+      var n = 0;
+      lignes.forEach(function (l) { if (l.x.veut_reponse) n++; l.tr.hidden = seulReponse && !l.x.veut_reponse; });
+      nbRep.textContent = n + (n > 1 ? ' demandent' : ' demande') + ' une réponse (sur ' + lignes.length + ' chargés)';
+    }
+    rep.addEventListener('change', function () { seulReponse = rep.checked; filtrer(); });
     function ligne(x) {
       var st = el('td');
       function montrer() { vider(st).appendChild(etiquette(STATUTS_RETOUR[x.statut] || x.statut, x.statut === 'nouveau' ? 'rouge' : null)); }
@@ -385,7 +403,7 @@
       }
       montrer();
       return el('tr', {}, [el('td', { text: date(x.created_at) }), el('td', { text: TYPES_RETOUR[x.type] || x.type }),
-        el('td', { class: 'texte', text: x.texte }), el('td', { text: x.version || '' }), el('td', { text: x.appareil || '' }),
+        el('td', { class: 'texte', text: x.texte }), el('td', {}, [reponseRetour(x)]), el('td', { text: x.version || '' }), el('td', { text: x.appareil || '' }),
         el('td', { text: x.systeme || '' }), el('td', {}, [x.ecran ? el('code', { text: x.ecran }) : '']), st,
         el('td', {}, [el('div', { class: 'admin-actions' }, [
           bouton('Vu', function () { return changer('vu'); }), bouton('Traité', function () { return changer('traite'); }),
@@ -396,7 +414,8 @@
       if (filtreRetours) args.filtre = filtreRetours;
       if (avant) args.avant = avant;
       return rpc('admin_retours', args).then(function (l) {
-        l.forEach(function (x) { t.appendChild(ligne(x)); });
+        l.forEach(function (x) { var tr = ligne(x); lignes.push({ x: x, tr: tr }); t.appendChild(tr); });
+        filtrer();
         vider(plus);
         if (l.length === 100) plus.appendChild(bouton('Plus', function () { return page(l[l.length - 1].id); }));
         else if (t.children.length === 1) plus.textContent = filtreRetours === 'nouveau' ? 'Rien de nouveau.' : 'Aucun.';
