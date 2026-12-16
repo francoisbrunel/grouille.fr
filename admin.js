@@ -226,14 +226,14 @@
     ['signalements', 'Signalements'], ['retours', 'Bugs et idées'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
     ['grouillou', 'Grouillou et Miso'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
   ];
-  var panneau, nav;
+  var panneau, nav, nbRetours;
   function ecranAdmin() {
     vider(racine);
     chargerEcoles();
     nav = el('nav', { class: 'admin-onglets', 'aria-label': 'Rubriques' });
     ONGLETS.forEach(function (o) {
       nav.appendChild(el('button', { type: 'button', class: 'admin-onglet', 'data-o': o[0], onclick: function () { ouvrir(o[0]); } },
-        [o[1], o[0] === 'retours' ? el('span', { class: 'admin-compte', id: 'a-nb-retours', hidden: true }) : '']));
+        [o[1], o[0] === 'retours' ? (nbRetours = el('span', { class: 'admin-compte', hidden: true })) : '']));
     });
     compterRetours();
     panneau = el('section', { class: 'admin-panneau' });
@@ -255,7 +255,7 @@
 
   // Le nombre de bugs et idées pas encore vus, sur l'onglet (« 99+ » au-delà : la liste vient par pages de 100).
   function compterRetours() {
-    var b = document.getElementById('a-nb-retours');
+    var b = nbRetours;
     if (!b) return Promise.resolve();
     return rpc('admin_retours', { filtre: 'nouveau' }).then(function (l) {
       var n = l.length;
