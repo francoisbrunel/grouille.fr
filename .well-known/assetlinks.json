@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.grouille.app",
+      "sha256_cert_fingerprints": [
+        "35:F7:86:A2:26:27:D3:8E:5A:53:D1:5F:C0:0D:D1:3C:92:B0:55:31:65:6D:CA:D2:04:12:74:6F:C9:A3:53:24",
+        "5D:92:27:3E:46:33:B9:4A:D8:BA:75:53:B8:5A:B9:2A:29:02:E8:35:59:6A:57:C6:87:91:A3:0F:F0:D2:2D:FB"
+      ]
+    }
+  }
+]
