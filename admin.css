@@ -6,6 +6,8 @@
 .admin-onglets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
 .admin-onglet { border: 1px solid var(--line); background: var(--tint); color: var(--ink); font: inherit; font-weight: 800; font-size: 15px; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 .admin-onglet[aria-current="page"] { background: var(--blue-fill); color: var(--on-blue); border-color: var(--blue-fill); }
+.admin-compte { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--orange-bg); color: var(--orange); font-weight: 800; font-size: 13px; line-height: 20px; text-align: center; }
+.admin-compte[hidden] { display: none; }
 .admin-statut { min-height: 1.6em; margin: 4px 0; color: var(--muted); }
 .admin-statut.erreur { color: var(--orange); }
 .admin-form { display: grid; gap: 8px; max-width: 520px; margin: 12px 0; }

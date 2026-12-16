@@ -223,7 +223,7 @@
 
   // ---------- L'écran d'admin ----------
   var ONGLETS = [
-    ['signalements', 'Signalements'], ['retours', 'Retours'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
+    ['signalements', 'Signalements'], ['retours', 'Bugs et idées'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
     ['grouillou', 'Grouillou et Miso'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
   ];
   var panneau, nav;
@@ -232,8 +232,10 @@
     chargerEcoles();
     nav = el('nav', { class: 'admin-onglets', 'aria-label': 'Rubriques' });
     ONGLETS.forEach(function (o) {
-      nav.appendChild(el('button', { type: 'button', class: 'admin-onglet', 'data-o': o[0], text: o[1], onclick: function () { ouvrir(o[0]); } }));
+      nav.appendChild(el('button', { type: 'button', class: 'admin-onglet', 'data-o': o[0], onclick: function () { ouvrir(o[0]); } },
+        [o[1], o[0] === 'retours' ? el('span', { class: 'admin-compte', id: 'a-nb-retours', hidden: true }) : '']));
     });
+    compterRetours();
     panneau = el('section', { class: 'admin-panneau' });
     racine.appendChild(el('div', { class: 'admin-haut' }, [el('h1', { text: 'Admin Grouille' }),
       bouton('Se déconnecter', function () { deconnecter('Déconnecté.'); }, 'discret')]));
@@ -249,6 +251,18 @@
     vider(panneau);
     dire('Chargement…');
     Promise.resolve().then(function () { return VUES[o](panneau); }).then(function () { dire(''); }).catch(echec);
+  }
+
+  // Le nombre de bugs et idées pas encore vus, sur l'onglet (« 99+ » au-delà : la liste vient par pages de 100).
+  function compterRetours() {
+    var b = document.getElementById('a-nb-retours');
+    if (!b) return Promise.resolve();
+    return rpc('admin_retours', { filtre: 'nouveau' }).then(function (l) {
+      var n = l.length;
+      b.textContent = n >= 100 ? '99+' : String(n);
+      b.hidden = n === 0;
+      b.setAttribute('aria-label', n + ' nouveau' + (n > 1 ? 'x' : ''));
+    }).catch(function () { b.hidden = true; });
   }
 
   function carte(enfants, classe) { return el('div', { class: 'admin-carte' + (classe ? ' ' + classe : '') }, enfants); }
@@ -367,7 +381,7 @@
       var st = el('td');
       function montrer() { vider(st).appendChild(etiquette(STATUTS_RETOUR[x.statut] || x.statut, x.statut === 'nouveau' ? 'rouge' : null)); }
       function changer(s) {
-        return rpc('admin_retour_statut', { r: x.id, choix: s }).then(function () { x.statut = s; montrer(); dire('Marqué « ' + STATUTS_RETOUR[s] + ' ».'); });
+        return rpc('admin_retour_statut', { r: x.id, choix: s }).then(function () { x.statut = s; montrer(); compterRetours(); dire('Marqué « ' + STATUTS_RETOUR[s] + ' ».'); });
       }
       montrer();
       return el('tr', {}, [el('td', { text: date(x.created_at) }), el('td', { text: TYPES_RETOUR[x.type] || x.type }),
