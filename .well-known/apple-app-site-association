@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "TPQG9HXBYJ.fr.grouille.app"
+        ],
+        "components": [
+          {
+            "/": "/ami",
+            "comment": "Invitation entre potes"
+          },
+          {
+            "/": "/ami.html",
+            "comment": "Invitation entre potes"
+          }
+        ]
+      }
+    ]
+  }
+}
