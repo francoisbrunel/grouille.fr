@@ -1,0 +1,7 @@
+Données OpenStreetMap utilisées par l’appli Grouille (grouille.fr).
+
+Contient des informations d’OpenStreetMap (© les contributeurs OpenStreetMap, https://www.openstreetmap.org/copyright), disponibles sous licence Open Database License 1.0 (ODbL) : https://opendatacommons.org/licenses/odbl/1-0/
+
+Fichier grouille-openstreetmap.csv (UTF-8, séparateur virgule) : type, catégorie (classement de Grouille), nom, latitude, longitude, ville.
+La colonne ville est remplie pour les établissements (la ville ou le territoire rangé dans l’appli pour chacun) et vide pour les restos, les fast-foods et les lieux publics.
+Cette base dérivée est elle aussi sous licence ODbL 1.0.

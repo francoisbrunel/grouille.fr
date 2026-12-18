@@ -224,7 +224,7 @@
   // ---------- L'écran d'admin ----------
   var ONGLETS = [
     ['signalements', 'Signalements'], ['retours', 'Messages'], ['photos', 'Photos'], ['chiffres', 'Chiffres'], ['eleves', 'Élèves'],
-    ['grouillou', 'Grouillou et Miso'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
+    ['classements', 'Classements'], ['grouillou', 'Grouillou et Miso'], ['appli', 'Réglages de l’appli'], ['journal', 'Journal'],
   ];
   var panneau, nav, nbRetours;
   function ecranAdmin() {
@@ -655,6 +655,108 @@
     });
   }
 
+  // Classements de Boulettes (partie 85.10) : établissement (choisi par une recherche) ou national, ce mois-ci ou de
+  // tous les temps. Les élèves y sont avec leur pseudo, même ceux que les autres voient « Élève anonyme » (mention « pas
+  // dans le classement public ») ; ceux qui ne sont dans aucun classement (classements coupés, Mode simple, suspendu,
+  // démonstration, pas vérifié pour l'établissement) sont à part, avec la raison. « Parties » ouvre le détail d'un élève
+  // (écrit au journal) ; « Retirer cette partie » demande un motif (au journal), le classement change tout de suite, et
+  // l'élève garde ses miettes et ses achats.
+  var CL = { portee: 'national', periode: 'mois', ecole: null };
+  var RAISONS_HORS = { classements_coupes: 'classements coupés ou Mode simple', suspendu: 'compte suspendu', demo: 'compte de démonstration', non_verifie: 'pas vérifié pour cet établissement' };
+  var STATUTS_PARTIE = { en_cours: 'en cours', finie: 'finie', retiree: 'retirée' };
+  var sansAccents = function (t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  function vueClassements(p) {
+    return chargerEcoles().then(function () {
+      var portee = el('select', { id: 'a-clp' }, [['national', 'National'], ['etablissement', 'Établissement']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+      var periode = el('select', { id: 'a-clm' }, [['mois', 'Ce mois-ci'], ['tout', 'De tous les temps']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+      portee.value = CL.portee;
+      periode.value = CL.periode;
+      var q = el('input', { type: 'search', id: 'a-clq', placeholder: 'nom ou ville (3 lettres au moins)' });
+      var choix = el('select', { id: 'a-cle', hidden: true });
+      var bloc = el('div', { class: 'admin-form ligne', hidden: CL.portee !== 'etablissement' }, [
+        el('label', { for: 'a-clq', text: 'Établissement' }), q,
+        bouton('Chercher', function () { chercherEcole(); }), choix,
+        el('span', { class: 'petit', text: CL.ecole ? 'Choisi : ' + ecole(CL.ecole) : 'Aucun établissement choisi.' }),
+      ]);
+      var res = el('div');
+      p.appendChild(el('div', { class: 'admin-form ligne' }, [el('label', { for: 'a-clp', text: 'Classement' }), portee,
+        el('label', { for: 'a-clm', text: 'Période' }), periode]));
+      p.appendChild(bloc);
+      p.appendChild(el('p', { class: 'petit', text: 'Note : le total des 10 meilleures parties comptées de la période (2 500 au plus). Les élèves voient « Mon établissement » seulement entre élèves vérifiés ; en national, « Élève anonyme » sauf s’ils ont choisi de montrer leur pseudo. Ouvrir les parties d’un élève et retirer une partie vont au journal.' }));
+      p.appendChild(res);
+      portee.addEventListener('change', function () { CL.portee = portee.value; ouvrir('classements'); });
+      periode.addEventListener('change', function () { CL.periode = periode.value; ouvrir('classements'); });
+      choix.addEventListener('change', function () { if (choix.value) { CL.ecole = Number(choix.value); ouvrir('classements'); } });
+      q.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); chercherEcole(); } });
+      function chercherEcole() {
+        var t = sansAccents(q.value.trim());
+        if (t.length < 3 || !ecoles) { dire('Tape 3 lettres au moins.', true); return; }
+        var l = Object.keys(ecoles.n).filter(function (id) {
+          return ecoles.n[id] && sansAccents(ecoles.n[id] + ' ' + (ecoles.c[ecoles.v[id]] || '')).indexOf(t) >= 0;
+        }).slice(0, 50);
+        vider(choix).appendChild(el('option', { value: '', text: l.length ? l.length + ' établissement' + (l.length > 1 ? 's' : '') + ' : choisir' : 'Aucun' }));
+        l.forEach(function (id) { choix.appendChild(el('option', { value: id, text: ecole(Number(id)) })); });
+        choix.hidden = false;
+        choix.focus();
+      }
+      if (CL.portee === 'etablissement' && !CL.ecole) { res.appendChild(el('p', { text: 'Choisis un établissement.' })); return; }
+      function charger() {
+        vider(res);
+        return rpc('admin_boulettes_classement', { portee: CL.portee, periode: CL.periode, ecole: CL.portee === 'etablissement' ? CL.ecole : null }).then(function (l) {
+          var classes = l.filter(function (x) { return x.rang !== null; });
+          var hors = l.filter(function (x) { return x.rang === null; });
+          var detail = el('div');
+          res.appendChild(el('h2', { text: 'Dans le classement (' + classes.length + (l.length >= 300 ? ', 300 au plus' : '') + ')' }));
+          res.appendChild(classes.length ? table(classes, true, detail) : el('p', { text: 'Personne.' }));
+          res.appendChild(el('h2', { text: 'Hors des classements (' + hors.length + ')' }));
+          res.appendChild(el('p', { class: 'petit', text: 'Ils ont des parties comptées, mais les élèves ne les voient dans aucun classement (même anonymes).' }));
+          res.appendChild(hors.length ? table(hors, false, detail) : el('p', { text: 'Personne.' }));
+          res.appendChild(detail);
+        });
+      }
+      function table(l, classes, detail) {
+        var t = el('table', { class: 'admin-table' }, [el('tr', {}, [classes ? 'Rang' : 'Raison', 'Pseudo', 'Établissement', 'Score', 'Meilleur', 'Parties', 'Dernière', ''].map(function (h) { return el('th', { text: h }); }))]);
+        l.forEach(function (x) {
+          t.appendChild(el('tr', {}, [
+            el('td', { text: classes ? String(x.rang) : (RAISONS_HORS[x.raison] || x.raison || '') }),
+            el('td', {}, [x.pseudo || 'sans pseudo', ' ', x.vu === 'anonyme' ? etiquette('pas dans le classement public') : null]),
+            el('td', { text: ecole(x.school_id) }), el('td', { text: String(x.score) }), el('td', { text: String(x.meilleur) }),
+            el('td', { text: String(x.parties) }), el('td', { text: date(x.derniere) }),
+            el('td', {}, [bouton('Parties', function () { return parties(x, detail); })]),
+          ]));
+        });
+        return t;
+      }
+      function parties(x, detail) {
+        return rpc('admin_boulettes_parties', { e: x.id }).then(function (l) {
+          vider(detail);
+          var t = el('table', { class: 'admin-table' }, [el('tr', {}, ['Commencée', 'Plateau n°', 'Miettes', 'Score', 'Statut', 'Dernière boulette', ''].map(function (h) { return el('th', { text: h }); }))]);
+          l.forEach(function (g) {
+            t.appendChild(el('tr', {}, [
+              el('td', { text: date(g.commencee) }), el('td', { text: String(g.numero) }), el('td', { text: (g.res || []).join(' + ') }),
+              el('td', { text: String(g.score) }), el('td', {}, [etiquette(STATUTS_PARTIE[g.statut] || g.statut, g.statut === 'retiree' ? 'rouge' : null)]),
+              el('td', { text: date(g.maj) }),
+              el('td', {}, [g.statut === 'retiree' ? '' : bouton('Retirer cette partie', function () { return retirer(x, g, detail); }, 'rouge')]),
+            ]));
+          });
+          detail.appendChild(carte([el('h2', { text: 'Parties de ' + (x.pseudo || 'cet élève (sans pseudo)') + ' (' + l.length + (l.length >= 200 ? ', les 200 dernières' : '') + ')' }),
+            el('p', { class: 'petit' }, ['Identifiant : ', el('code', { text: x.id })]), l.length ? t : el('p', { text: 'Aucune.' })]));
+          detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      function retirer(x, g, detail) {
+        var motif = prompt('Retirer cette partie (' + g.score + ' miettes, ' + date(g.maj || g.commencee) + ') ? Elle ne comptera plus dans aucun classement ; l’élève garde ses miettes et ses achats.\n\nMotif (obligatoire, écrit au journal) :');
+        if (motif === null) return;
+        if (motif.trim().length < 3 || motif.trim().length > 200) { dire('Pas retirée : il faut un motif (3 à 200 signes).', true); return; }
+        return rpc('admin_boulettes_retirer', { partie: g.id, motif: motif.trim() })
+          .then(function () { return charger(); })
+          .then(function () { return parties(x, detail); })
+          .then(function () { dire('Partie retirée : le classement est recalculé.'); });
+      }
+      return charger();
+    });
+  }
+
   // Journal : chaque action d'un admin, gardée un an.
   var ACTIONS = {
     avis_garder: 'Avis gardé', avis_masquer: 'Avis masqué', avis_supprimer: 'Avis supprimé',
@@ -663,6 +765,7 @@
     recherche: 'Recherche d’élève', grouillou_phrases_insert: 'Phrase ajoutée', grouillou_phrases_update: 'Phrase changée',
     grouillou_phrases_delete: 'Phrase effacée', grouillou_reglages_update: 'Réglages de Grouillou', app_config_update: 'Réglages de l’appli',
     retour_nouveau: 'Retour remis à « nouveau »', retour_vu: 'Retour vu', retour_traite: 'Retour traité',
+    boulettes_parties: 'Parties de Boulettes vues', boulettes_retirer: 'Partie de Boulettes retirée',
   };
   function vueJournal(p) {
     var t = el('table', { class: 'admin-table' }, [el('tr', {}, ['Quand', 'Qui', 'Quoi', 'Sur', 'Détails'].map(function (h) { return el('th', { text: h }); }))]);
@@ -682,7 +785,7 @@
     return page(null);
   }
 
-  var VUES = { signalements: vueSignalements, retours: vueRetours, photos: vuePhotos, chiffres: vueChiffres, eleves: vueEleves, grouillou: vueGrouillou, appli: vueAppli, journal: vueJournal };
+  var VUES = { signalements: vueSignalements, retours: vueRetours, photos: vuePhotos, chiffres: vueChiffres, eleves: vueEleves, classements: vueClassements, grouillou: vueGrouillou, appli: vueAppli, journal: vueJournal };
 
   // ---------- Au chargement ----------
   if (!URL_ || !CLE) { racine.textContent = 'Page mal fabriquée (adresse du serveur manquante).'; return; }
