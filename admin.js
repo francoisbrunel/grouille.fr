@@ -305,7 +305,9 @@
       lien ? el('a', { href: lien, target: '_blank', rel: 'noopener' }, [el('img', { src: lien, alt: 'Photo de l’avis', class: 'admin-photo', loading: 'lazy' })]) : null,
       el('p', { class: 'admin-titre' }, [(a.emoji ? a.emoji + ' ' : '') + a.place_name + ' · ' + a.stars + '★ ', a.hidden ? etiquette('caché', 'rouge') : etiquette('visible')]),
       el('p', { class: 'petit', text: 'Par ' + (a.prenom || '?') + ' (' + (a.pseudo || 'sans pseudo') + ') le ' + date(a.created_at) }),
-      a.n !== undefined ? el('p', { text: a.n + ' signalement' + (a.n > 1 ? 's' : '') + ' : ' + motifs(a.motifs) }) :
+      // 11e revue d'Astra, N147 : un signalement dont l'élève a supprimé son compte reste à traiter (supprime ; motif inconnu).
+      a.n !== undefined ? el('p', { text: (a.n ? a.n + ' signalement' + (a.n > 1 ? 's' : '') + ' : ' + motifs(a.motifs) : 'Signalé')
+        + (a.supprime ? (a.n ? ' · ' : ' ') + 'par un élève qui a depuis supprimé son compte (motif inconnu)' : '') }) :
         (a.signalements ? el('p', { text: a.signalements + ' signalement' + (a.signalements > 1 ? 's' : '') }) : null),
       a.decision ? el('p', { class: 'petit', text: 'Décision : ' + a.decision + (a.decide_le ? ' le ' + date(a.decide_le) : '') }) : null,
       el('div', { class: 'admin-actions' }, [
