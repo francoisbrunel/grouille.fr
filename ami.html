@@ -128,6 +128,20 @@
   document.getElementById('bloc-code').hidden = false;
   document.getElementById('ouvrir').href = 'grouille://ami/' + c;
   document.getElementById('bloc-ouvrir').hidden = false;
+  // Demande du 19 décembre : la page (ouverte dans un navigateur, ou dans Instagram, TikTok…) essaie tout de suite
+  // d'ouvrir l'invitation dans Grouille ; si la page est toujours là 1,8 s plus tard, l'appli n'est pas installée : on
+  // part vers son store, dès que l'appli y est. (Avec l'appli installée, un lien touché dans Messages ou Safari
+  // l'ouvre directement, sans passer par cette page.)
+  if (!os) return;
+  var parti = false;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) parti = true; });
+  window.addEventListener('pagehide', function () { parti = true; });
+  location.href = 'grouille://ami/' + c;
+  setTimeout(function () {
+    if (parti || document.hidden || !stores[os]) return;
+    document.getElementById('message').textContent = 'Grouille n’est pas encore installée : on t’emmène sur le store. Une fois installée, touche de nouveau le lien de ton pote.';
+    location.href = stores[os];
+  }, 1800);
 })();</script>
 </body>
 </html>
